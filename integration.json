@@ -1,0 +1,46 @@
+{
+  "pipeline": {
+    "name": "Lead Agent MVP Flow",
+    "version": "1.0.0",
+    "steps": [
+      {
+        "id": "ingest_leads",
+        "type": "source",
+        "config": {
+          "source": "google_sheets",
+          "url": "YOUR_GOOGLE_SHEET_PUBLISHED_CSV_URL_HERE",
+          "mapping": {
+            "name": "Full Name",
+            "company": "Company",
+            "linkedin": "LinkedIn URL"
+          }
+        }
+      },
+      {
+        "id": "gemini_agent",
+        "type": "ai_processing",
+        "provider": "google_ai_studio",
+        "model": "gemini-1.5-pro",
+        "config": {
+          "temperature": 0.7,
+          "prompt_template": "You are a lead qualification and outreach assistant.\nGiven a lead profile and recent posts, return only valid JSON with:\nintent_score (0-100), reason, context_signals (array), message_subject, message_body.\n\nRules:\n- Prefer high intent leads actively discussing qualification, outbound quality, pipeline, or personalization.\n- Message must be non-salesy, short, and specific to context.\n- Do not invent facts.\n\nInput:\nLead Name: {{full_name}}\nTitle: {{title}}\nCompany: {{company}}\nProfile Summary: {{profile_summary}}\nRecent Posts: {{recent_posts}}"
+        }
+      },
+      {
+        "id": "human_approval",
+        "type": "approval_gate",
+        "config": {
+          "channels": ["slack", "web_ui"],
+          "timeout": "24h"
+        }
+      },
+      {
+        "id": "send_message",
+        "type": "action",
+        "config": {
+          "platform": "linkedin_dm"
+        }
+      }
+    ]
+  }
+}
